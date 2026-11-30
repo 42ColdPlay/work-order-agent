@@ -1,6 +1,7 @@
 package com.agent.tool;
 
-import com.agent.wo.service.WorkOrderMockService;
+import com.agent.wo.exception.WorkOrderException;
+import com.agent.wo.service.WorkOrderService;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -11,9 +12,9 @@ import org.springframework.stereotype.Service;
 @Service
 public class ApprovalToolService {
 
-    private final WorkOrderMockService workOrderService;
+    private final WorkOrderService workOrderService;
 
-    public ApprovalToolService(WorkOrderMockService workOrderService) {
+    public ApprovalToolService(WorkOrderService workOrderService) {
         this.workOrderService = workOrderService;
     }
 
@@ -21,22 +22,36 @@ public class ApprovalToolService {
     public String approveWorkOrder(
             @ToolParam(description = "工单 ID") String workOrderId,
             @ToolParam(description = "审批意见") String comment) {
-        workOrderService.approve(workOrderId, comment);
-        return "工单 " + workOrderId + " 已审批通过。";
+        try {
+            workOrderService.approve(workOrderId, comment);
+            return "工单 " + workOrderId + " 已审批通过。";
+        } catch (WorkOrderException e) {
+            return "审批失败：" + e.getMessage();
+        }
     }
 
     @Tool(description = "驳回工单，退回到上一节点")
     public String rejectWorkOrder(
             @ToolParam(description = "工单 ID") String workOrderId,
             @ToolParam(description = "驳回原因") String reason) {
-        workOrderService.reject(workOrderId, reason);
-        return "工单 " + workOrderId + " 已驳回，原因：" + reason;
+        try {
+            workOrderService.reject(workOrderId, reason);
+            return "工单 " + workOrderId + " 已驳回，原因：" + reason;
+        } catch (WorkOrderException e) {
+            return "驳回失败：" + e.getMessage();
+        }
     }
 
-    @Tool(description = "查询指定用户的待审批工单列表")
-    public String getPendingApprovals(
-            @ToolParam(description = "审批人用户 ID") String approverId) {
-        var list = workOrderService.getPendingApprovals(approverId);
+    /**
+     * 待审批列表。
+     * <p>
+     * 去掉了原来的 approverId 参数——它此前被接收但完全没有使用，
+     * 会让模型误以为"可以按审批人查询"，实际返回所有人的待审批。
+     * 等工单表补上审批人字段后再按人过滤。
+     */
+    @Tool(description = "查询当前所有待审批的工单列表")
+    public String getPendingApprovals() {
+        var list = workOrderService.getPendingApprovals();
         if (list.isEmpty()) {
             return "暂无待审批工单。";
         }

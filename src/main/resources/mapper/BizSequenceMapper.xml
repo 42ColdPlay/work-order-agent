@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agent.wo.mapper.BizSequenceMapper">
+
+    <!--
+      一条 SQL 完成「不存在则插入、存在则自增」：
+      不会出现「先查后插」的竞态，也不需要显式 FOR UPDATE。
+      InnoDB 会对 (biz_type, biz_date) 这个主键行加排他锁，
+      不同业务类型 / 不同日期是不同的行，天然隔离、互不阻塞。
+    -->
+    <insert id="upsertIncrement">
+        INSERT INTO biz_sequence (biz_type, biz_date, prefix, current_value, updated_at)
+        VALUES (#{bizType}, #{bizDate}, #{prefix}, 1, NOW())
+        ON DUPLICATE KEY UPDATE current_value = current_value + 1,
+                                updated_at    = NOW()
+    </insert>
+
+    <select id="selectCurrent" resultType="int">
+        SELECT current_value
+        FROM biz_sequence
+        WHERE biz_type = #{bizType}
+          AND biz_date = #{bizDate}
+    </select>
+
+</mapper>

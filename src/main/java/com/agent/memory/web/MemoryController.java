@@ -1,5 +1,6 @@
 package com.agent.memory.web;
 
+import com.agent.auth.security.LoginUser;
 import com.agent.memory.longterm.LongTermMemoryService;
 import com.agent.memory.longterm.MemoryItem;
 import org.springframework.security.core.Authentication;
@@ -48,8 +49,8 @@ public class MemoryController {
     }
 
     private String resolveUserId(Authentication auth, String requestUserId) {
-        if (auth != null && auth.getPrincipal() instanceof Long uid) {
-            return "user_" + uid;
+        if (auth != null && auth.getPrincipal() instanceof LoginUser user) {
+            return user.conversationId();
         }
         return requestUserId != null ? requestUserId : "anonymous";
     }

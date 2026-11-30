@@ -1,24 +1,25 @@
 package com.agent.wo.controller;
 
 import com.agent.wo.entity.WorkOrder;
-import com.agent.wo.service.WorkOrderMockService;
+import com.agent.wo.service.WorkOrderService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
- * 工单系统 REST API（模拟）。
+ * 工单 REST API。
  * <p>
- * 在实际项目中，这是一个真实的工单系统后端。
- * 当前版本用内存模拟，供 Agent 的 @Tool 调用。
+ * 底层已从内存 Map 切换到 MySQL（work_order 表），
+ * 编号由 biz_sequence 生成，格式 WO-yyyyMMdd-0001。
+ * Agent 的 @Tool 与这里共用同一个 WorkOrderService。
  */
 @RestController
 @RequestMapping("/api/work-orders")
 public class WorkOrderController {
 
-    private final WorkOrderMockService workOrderService;
+    private final WorkOrderService workOrderService;
 
-    public WorkOrderController(WorkOrderMockService workOrderService) {
+    public WorkOrderController(WorkOrderService workOrderService) {
         this.workOrderService = workOrderService;
     }
 

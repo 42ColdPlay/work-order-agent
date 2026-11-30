@@ -64,12 +64,29 @@ public class JwtTokenProvider {
     }
 
     public Long getUserIdFromToken(String token) {
-        Claims claims = Jwts.parser()
+        return Long.parseLong(parseClaims(token).getSubject());
+    }
+
+    public String getUsernameFromToken(String token) {
+        return parseClaims(token).get("username", String.class);
+    }
+
+    /**
+     * 一次解析拿到用户 ID 与用户名。
+     * 过滤器里只调用这个方法，避免对同一个 Token 反复解析三次。
+     */
+    public LoginUser parseLoginUser(String token) {
+        Claims claims = parseClaims(token);
+        return new LoginUser(Long.parseLong(claims.getSubject()),
+                claims.get("username", String.class));
+    }
+
+    private Claims parseClaims(String token) {
+        return Jwts.parser()
                 .verifyWith(secretKey)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
-        return Long.parseLong(claims.getSubject());
     }
 
     public boolean validateToken(String token) {

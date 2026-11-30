@@ -1,6 +1,7 @@
 package com.agent.web;
 
 import com.agent.agent.WorkOrderAgent;
+import com.agent.auth.security.LoginUser;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -20,25 +21,36 @@ public class ChatController {
 
     @PostMapping
     public Map<String, String> chat(@RequestBody ChatRequest request, Authentication auth) {
-        String userId = resolveUserId(auth, request.userId());
-        String reply = workOrderAgent.chat(userId, request.message());
+        Identity identity = resolveIdentity(auth, request.userId());
+        String reply = workOrderAgent.chat(identity.conversationId(), identity.username(), request.message());
         return Map.of("reply", reply);
     }
 
     @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> chatStream(@RequestBody ChatRequest request, Authentication auth) {
-        String userId = resolveUserId(auth, request.userId());
-        return workOrderAgent.chatStream(userId, request.message())
+        Identity identity = resolveIdentity(auth, request.userId());
+        return workOrderAgent.chatStream(identity.conversationId(), identity.username(), request.message())
                 .concatWithValues("[DONE]");
     }
 
-    private String resolveUserId(Authentication auth, String requestUserId) {
-        // 优先从 JWT 中的 userId 取，兼容前端已有 userId 的逻辑
-        if (auth != null && auth.getPrincipal() instanceof Long uid) {
-            return "user_" + uid;
+    /**
+     * 身份解析：
+     * <ul>
+     *   <li>优先取 JWT 里的登录用户（principal 为 {@link LoginUser}）；</li>
+     *   <li>未登录时兼容前端传的 userId（仅便于本地联调，生产环境应关闭）。</li>
+     * </ul>
+     * conversationId 用 {@code user_<id>}，与已有记忆数据保持一致；
+     * username 用于注入 Prompt 和工具上下文，是业务系统里的真实用户标识。
+     */
+    private Identity resolveIdentity(Authentication auth, String requestUserId) {
+        if (auth != null && auth.getPrincipal() instanceof LoginUser user) {
+            return new Identity(user.conversationId(), user.username());
         }
-        return requestUserId != null ? requestUserId : "anonymous";
+        String fallback = (requestUserId != null && !requestUserId.isBlank()) ? requestUserId : "anonymous";
+        return new Identity(fallback, null);
     }
 
     record ChatRequest(String userId, String message) {}
+
+    record Identity(String conversationId, String username) {}
 }

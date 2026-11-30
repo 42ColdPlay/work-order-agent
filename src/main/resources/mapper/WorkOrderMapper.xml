@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agent.wo.mapper.WorkOrderMapper">
+
+    <sql id="Base_Column_List">
+        id, title, description, priority, status, reporter_id, assignee_id,
+        version, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.agent.wo.entity.WorkOrder">
+        INSERT INTO work_order (id, title, description, priority, status, reporter_id, assignee_id,
+                                version, created_at, updated_at)
+        VALUES (#{id}, #{title}, #{description}, #{priority}, #{status}, #{reporterId}, #{assigneeId},
+                #{version},
+                COALESCE(#{createdAt,jdbcType=TIMESTAMP}, NOW()),
+                COALESCE(#{updatedAt,jdbcType=TIMESTAMP}, NOW()))
+    </insert>
+
+    <select id="findById" resultType="com.agent.wo.entity.WorkOrder">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM work_order
+        WHERE id = #{id}
+    </select>
+
+    <select id="findPendingByAssignee" resultType="com.agent.wo.entity.WorkOrder">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM work_order
+        WHERE assignee_id = #{assigneeId}
+          AND status IN ('PENDING', 'IN_PROGRESS')
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="findPendingApprovals" resultType="com.agent.wo.entity.WorkOrder">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM work_order
+        WHERE status = 'PENDING_APPROVAL'
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="search" resultType="com.agent.wo.entity.WorkOrder">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM work_order
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (title LIKE CONCAT('%', #{keyword}, '%')
+                OR description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="priority != null and priority != ''">
+                AND priority = #{priority}
+            </if>
+            <if test="assigneeId != null and assigneeId != ''">
+                AND assignee_id = #{assigneeId}
+            </if>
+            <if test="reporterId != null and reporterId != ''">
+                AND reporter_id = #{reporterId}
+            </if>
+        </where>
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 乐观锁：version 不匹配说明已被其他请求改过，返回 0 行由 Service 转成业务异常 -->
+    <update id="updateAssignee">
+        UPDATE work_order
+        SET assignee_id = #{assigneeId},
+            version     = version + 1,
+            updated_at  = NOW()
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE work_order
+        SET status     = #{status},
+            version    = version + 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM work_order
+    </select>
+
+    <select id="countByStatus" resultType="com.agent.wo.model.CountItem">
+        SELECT status AS name, COUNT(*) AS cnt
+        FROM work_order
+        GROUP BY status
+        ORDER BY cnt DESC
+    </select>
+
+    <select id="countByPriority" resultType="com.agent.wo.model.CountItem">
+        SELECT priority AS name, COUNT(*) AS cnt
+        FROM work_order
+        GROUP BY priority
+        ORDER BY cnt DESC
+    </select>
+
+</mapper>

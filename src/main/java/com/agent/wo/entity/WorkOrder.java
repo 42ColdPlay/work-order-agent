@@ -14,6 +14,7 @@ public class WorkOrder {
     private WorkOrderStatus status;
     private String reporterId;      // 创建人
     private String assigneeId;      // 当前处理人
+    private Integer version;        // 乐观锁版本号
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -28,6 +29,7 @@ public class WorkOrder {
         this.status = status;
         this.reporterId = reporterId;
         this.assigneeId = assigneeId;
+        this.version = 0;
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }
@@ -53,6 +55,9 @@ public class WorkOrder {
 
     public String getAssigneeId() { return assigneeId; }
     public void setAssigneeId(String assigneeId) { this.assigneeId = assigneeId; }
+
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer version) { this.version = version; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

@@ -1,9 +1,8 @@
 package com.agent.tool;
 
 import com.agent.wo.entity.WorkOrderStatus;
-import com.agent.wo.service.WorkOrderMockService;
+import com.agent.wo.service.WorkOrderService;
 import org.springframework.ai.tool.annotation.Tool;
-import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -14,9 +13,9 @@ import java.util.Map;
 @Service
 public class StatisticsToolService {
 
-    private final WorkOrderMockService workOrderService;
+    private final WorkOrderService workOrderService;
 
-    public StatisticsToolService(WorkOrderMockService workOrderService) {
+    public StatisticsToolService(WorkOrderService workOrderService) {
         this.workOrderService = workOrderService;
     }
 

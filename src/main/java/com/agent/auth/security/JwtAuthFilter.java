@@ -41,9 +41,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 return;
             }
 
-            Long userId = jwtTokenProvider.getUserIdFromToken(token);
+            LoginUser loginUser = jwtTokenProvider.parseLoginUser(token);
             UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(userId, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                    new UsernamePasswordAuthenticationToken(loginUser, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
             SecurityContextHolder.getContext().setAuthentication(authentication);
         }
 
