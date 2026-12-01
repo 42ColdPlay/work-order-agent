@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
  * 现在落到 work_order 表，编号同样走序列生成器（WO-yyyyMMdd-0001）。
  */
 @Component
+@Order(1)
 public class WorkOrderDataInitializer implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(WorkOrderDataInitializer.class);

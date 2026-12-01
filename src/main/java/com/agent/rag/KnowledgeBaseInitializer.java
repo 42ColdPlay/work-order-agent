@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import java.util.List;
  * - 切片使用确定性 ID：重复启动会覆盖而非产生重复数据
  */
 @Component
+@Order(2)   // 先建工单种子，再灌知识库，最后才是评测
 public class KnowledgeBaseInitializer implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(KnowledgeBaseInitializer.class);

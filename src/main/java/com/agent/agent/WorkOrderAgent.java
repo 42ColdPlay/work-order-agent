@@ -49,6 +49,7 @@ public class WorkOrderAgent {
     private final WorkOrderService workOrderService;
     private final ApprovalToolService approvalToolService;
     private final StatisticsToolService statisticsToolService;
+    private final PromptLoader promptLoader;
 
     public WorkOrderAgent(ChatClient.Builder chatClientBuilder,
                           RAGPipeline ragPipeline,
@@ -57,7 +58,8 @@ public class WorkOrderAgent {
                           MemoryExtractor memoryExtractor,
                           WorkOrderService workOrderService,
                           ApprovalToolService approvalToolService,
-                          StatisticsToolService statisticsToolService) {
+                          StatisticsToolService statisticsToolService,
+                          PromptLoader promptLoader) {
         this.chatClient = chatClientBuilder
                 .defaultAdvisors(
                         new SimpleLoggerAdvisor(),
@@ -69,6 +71,7 @@ public class WorkOrderAgent {
         this.workOrderService = workOrderService;
         this.approvalToolService = approvalToolService;
         this.statisticsToolService = statisticsToolService;
+        this.promptLoader = promptLoader;
     }
 
     /**
@@ -145,13 +148,13 @@ public class WorkOrderAgent {
 
         String ragInstruction = (context == null || context.isBlank())
                 ? PromptTemplates.RAG_EMPTY_TEMPLATE
-                : PromptTemplates.RAG_TEMPLATE.replace("{context}", context);
+                : promptLoader.ragPromptWithContext(context);
 
         String identity = (username == null || username.isBlank())
                 ? PromptTemplates.IDENTITY_ANONYMOUS
                 : PromptTemplates.IDENTITY_TEMPLATE.formatted(username);
 
-        StringBuilder systemText = new StringBuilder(PromptTemplates.SYSTEM_PROMPT);
+        StringBuilder systemText = new StringBuilder(promptLoader.systemPrompt());
         systemText.append("\n\n").append(identity);
         if (!memoryBlock.isBlank()) {
             systemText.append("\n\n").append(memoryBlock);

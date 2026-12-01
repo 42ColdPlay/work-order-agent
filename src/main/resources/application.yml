@@ -90,9 +90,31 @@ mybatis:
 # RAG 检索配置
 # =========================================
 rag:
+  # 知识库命名空间：检索时只在这个命名空间内召回，避免命中用户长期记忆
+  namespace: work-order-sop
   # 相似度阈值：过高会大量过滤掉本来相关的内容（召回不足），过低会引入噪声
   # 中文语义检索建议 0.4 ~ 0.6，按实际效果调
   similarity-threshold: 0.5
+  # 召回候选数（重排前的池子）
+  candidate-top-k: 5
+  # 最终注入上下文的条数
+  final-top-k: 3
+  # HyDE：先用 LLM 生成假设答案再检索，提升语义鸿沟场景的召回（多一次 LLM 调用）
+  hyde-enabled: true
+  # 轻量重排：向量分 0.7 + 关键词覆盖率 0.3，无额外模型依赖
+  rerank-enabled: true
+
+# =========================================
+# 评测（默认关闭，评测时通过 --eval.run=true 开启）
+# =========================================
+eval:
+  run: false
+  dataset: eval/work-order-eval.json
+  report-path: target/eval-report.md
+  # >0 时只跑前 N 条，便于快速冒烟
+  limit: 0
+  # all / qa / tools，便于单独调试
+  mode: all
 
 # =========================================
 # 记忆模块配置

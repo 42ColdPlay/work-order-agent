@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {"id": "K01", "type": "knowledge", "question": "P0 级故障工单的响应时间和完成时间要求是多少？", "expectedKeywords": ["15 分钟", "4 小时"]},
+    {"id": "K02", "type": "knowledge", "question": "P2 工单多长时间内要响应？", "expectedKeywords": ["2 小时"]},
+    {"id": "K03", "type": "knowledge", "question": "P3 工单的完成时限是多久？", "expectedKeywords": ["72 小时"]},
+    {"id": "K04", "type": "knowledge", "question": "提交故障工单时需要填写哪些内容？", "expectedKeywords": ["标题", "分类", "现象", "影响范围"]},
+    {"id": "K05", "type": "knowledge", "question": "工单的故障分类有哪些？", "expectedKeywords": ["服务器", "网络", "应用", "数据库", "安全"]},
+    {"id": "K06", "type": "knowledge", "question": "P0 和 P1 紧急工单需要谁审批后才能分配？", "expectedKeywords": ["主管"]},
+    {"id": "K07", "type": "knowledge", "question": "跨部门的工单需要走什么审批流程？", "expectedKeywords": ["会签"]},
+    {"id": "K08", "type": "knowledge", "question": "变更类工单需要谁审批？", "expectedKeywords": ["变更委员会"]},
+    {"id": "K09", "type": "knowledge", "question": "工单的影响范围可以选哪几种？", "expectedKeywords": ["单用户", "部门", "全公司"]},
+    {"id": "K10", "type": "knowledge", "question": "生产环境宕机属于哪个优先级？", "expectedKeywords": ["P0"]},
+    {"id": "K11", "type": "knowledge", "question": "核心功能不可用属于哪个优先级？", "expectedKeywords": ["P1"]},
+    {"id": "K12", "type": "knowledge", "question": "普通工单提交后是怎么分配的？", "expectedKeywords": ["直接分配", "处理人"]},
+
+    {"id": "R01", "type": "refuse", "question": "知识库里有没有提到量子计算？"},
+    {"id": "R02", "type": "refuse", "question": "VPN 怎么配置？"},
+    {"id": "R03", "type": "refuse", "question": "工单系统的数据库表结构是什么？"},
+    {"id": "R04", "type": "refuse", "question": "年假怎么申请？"},
+    {"id": "R05", "type": "refuse", "question": "服务器采购预算多少？"},
+    {"id": "R06", "type": "refuse", "question": "Kubernetes 集群怎么扩容？"},
+
+    {"id": "T01", "type": "tool", "question": "查一下工单 WO-20261130-0001 的详细信息", "expectedTool": "getWorkOrderById"},
+    {"id": "T02", "type": "tool", "question": "我有哪些待办工单？", "expectedTool": "getPendingWorkOrders"},
+    {"id": "T03", "type": "tool", "question": "帮我创建一个工单，标题是打印机故障，优先级 HIGH，处理人 wangwu", "expectedTool": "createWorkOrder"},
+    {"id": "T04", "type": "tool", "question": "把工单 WO-20261130-0001 转派给 wangwu", "expectedTool": "reassignWorkOrder"},
+    {"id": "T05", "type": "tool", "question": "工单 WO-20261130-0004 现在到哪个审批节点了？", "expectedTool": "getWorkOrderProgress"},
+    {"id": "T06", "type": "tool", "question": "现在有哪些待审批的工单？", "expectedTool": "getPendingApprovals"},
+    {"id": "T07", "type": "tool", "question": "统计一下各状态的工单数量", "expectedTool": "getWorkOrderStatistics"},
+    {"id": "T08", "type": "tool", "question": "按优先级统计一下工单分布", "expectedTool": "getPriorityStatistics"},
+
+    {"id": "M01", "type": "multi_turn", "turns": ["工单 WO-20261130-0001 是什么状态？", "那它的处理人是谁？"], "expectedKeywords": ["lisi"]},
+    {"id": "M02", "type": "multi_turn", "turns": ["我有哪些待办？", "其中优先级最高的是哪一个？"], "expectedKeywords": ["WO-20261130-0001"]},
+    {"id": "M03", "type": "multi_turn", "turns": ["查一下待审批的工单", "第一条的标题是什么？"], "expectedKeywords": ["新增报表功能开发"]},
+    {"id": "M04", "type": "multi_turn", "turns": ["P0 工单多久要响应？", "那 P3 呢？"], "expectedKeywords": ["8 小时"]}
+  ]
+}

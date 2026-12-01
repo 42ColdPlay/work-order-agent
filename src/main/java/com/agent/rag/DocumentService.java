@@ -16,18 +16,18 @@ import java.util.UUID;
 /**
  * 文档解析与切片服务。
  * <p>
- * RAG 的第一步：将原始文档（PDF/Word/TXT）解析为文本，然后按策略切分为 Chunk。
+ * 切片策略：**先按 Markdown 二级标题分节，再按长度切**。
  * <p>
- * 切片策略：
- * - 按空行切段落，累计到 CHUNK_SIZE 字符切一刀
- * - 保留 CHUNK_OVERLAP 字符的重叠窗口，避免语义被切断
+ * 为什么不是纯按长度切：这份 SOP 只有几百字，纯长度切（1000 字符）只会得到 1 个切片，
+ * 检索时无论问什么都命中同一段，RAG 等于没有区分度。按标题切分后，
+ * "故障分类""提交流程""审批规则" 各自成块，检索才有意义。
+ * 长节再走长度切分并保留重叠，避免语义被切断。
  */
 @Service
 public class DocumentService {
 
     private static final Logger log = LoggerFactory.getLogger(DocumentService.class);
 
-    // 切片参数
     private static final int CHUNK_SIZE = 1000;
     private static final int CHUNK_OVERLAP = 200;
 
@@ -39,16 +39,53 @@ public class DocumentService {
      */
     public List<Document> chunkText(String sourceName, String text) {
         List<Document> chunks = new ArrayList<>();
-        String[] paragraphs = text.split("\\n\\s*\\n");
+
+        for (String section : splitByHeading(text)) {
+            appendSection(sourceName, section, chunks);
+        }
+
+        log.info("文档 [{}] 切分为 {} 个切片", sourceName, chunks.size());
+        return chunks;
+    }
+
+    /**
+     * 按 Markdown 二级标题切节；标题行归入该节，保证切片自带语义上下文。
+     */
+    private List<String> splitByHeading(String text) {
+        List<String> sections = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+
+        for (String line : text.split("\\R")) {
+            if (line.startsWith("## ") && current.length() > 0) {
+                sections.add(current.toString().trim());
+                current.setLength(0);
+            }
+            current.append(line).append("\n");
+        }
+        if (!current.toString().isBlank()) {
+            sections.add(current.toString().trim());
+        }
+        return sections;
+    }
+
+    /**
+     * 单节超长时按段落累加切分，保留重叠窗口。
+     */
+    private void appendSection(String sourceName, String section, List<Document> chunks) {
+        if (section.length() <= CHUNK_SIZE) {
+            chunks.add(buildDocument(sourceName, section, chunks.size()));
+            return;
+        }
 
         StringBuilder currentChunk = new StringBuilder();
-        for (String paragraph : paragraphs) {
+        for (String paragraph : section.split("\\n\\s*\\n")) {
             String trimmed = paragraph.trim();
-            if (trimmed.isEmpty()) continue;
+            if (trimmed.isEmpty()) {
+                continue;
+            }
 
             if (currentChunk.length() + trimmed.length() > CHUNK_SIZE && currentChunk.length() > 0) {
                 chunks.add(buildDocument(sourceName, currentChunk.toString(), chunks.size()));
-                // 重叠：保留最后 CHUNK_OVERLAP 字符
                 String overlap = currentChunk.length() > CHUNK_OVERLAP
                         ? currentChunk.substring(currentChunk.length() - CHUNK_OVERLAP)
                         : currentChunk.toString();
@@ -59,9 +96,6 @@ public class DocumentService {
         if (currentChunk.length() > 0) {
             chunks.add(buildDocument(sourceName, currentChunk.toString(), chunks.size()));
         }
-
-        log.info("文档 [{}] 切分为 {} 个切片", sourceName, chunks.size());
-        return chunks;
     }
 
     private Document buildDocument(String sourceName, String content, int index) {

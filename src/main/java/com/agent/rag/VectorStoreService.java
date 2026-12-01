@@ -18,6 +18,10 @@ import java.util.List;
  * 封装 VectorStore 的读写操作：
  * - 写入：将 Chunk 转为向量存入 Chroma
  * - 查询：将问题转为向量，在 Chroma 中检索 Top-K 相似文档
+ * <p>
+ * <b>为什么要带命名空间过滤：</b>Chroma 里同时存在知识库切片（work-order-sop）
+ * 和长期记忆（user-memory:xxx）。不加过滤时，用户问"我的待办"可能召回自己的记忆条目，
+ * 既污染上下文，也把私有记忆混进了本该公共的知识检索。
  */
 @Service
 public class VectorStoreService {
@@ -26,11 +30,14 @@ public class VectorStoreService {
 
     private final VectorStore vectorStore;
     private final double similarityThreshold;
+    private final String namespace;
 
     public VectorStoreService(VectorStore vectorStore,
-                              @Value("${rag.similarity-threshold:0.5}") double similarityThreshold) {
+                              @Value("${rag.similarity-threshold:0.5}") double similarityThreshold,
+                              @Value("${rag.namespace:work-order-sop}") String namespace) {
         this.vectorStore = vectorStore;
         this.similarityThreshold = similarityThreshold;
+        this.namespace = namespace;
     }
 
     /**
@@ -46,22 +53,29 @@ public class VectorStoreService {
     }
 
     /**
-     * 检索与查询最相似的 Top-K 文档。
+     * 检索与查询最相似的 Top-K 文档（限定当前知识库命名空间）。
      *
-     * @param query  用户问题
-     * @param topK   返回数量
+     * @param query 用户问题
+     * @param topK  返回数量
      * @return 相似文档列表
      */
     public List<Document> search(String query, int topK) {
+        Filter.Expression filter = new FilterExpressionBuilder().eq("namespace", namespace).build();
+
         SearchRequest request = SearchRequest.builder()
                 .query(query)
                 .topK(topK)
                 .similarityThreshold(similarityThreshold)
+                .filterExpression(filter)
                 .build();
 
         List<Document> results = vectorStore.similaritySearch(request);
         log.debug("向量检索: query=\"{}\", topK={}, 命中={} 条", query, topK, results.size());
         return results;
+    }
+
+    public String getNamespace() {
+        return namespace;
     }
 
     /**
